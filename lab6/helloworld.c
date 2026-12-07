@@ -106,7 +106,7 @@ int main()
             printf("Duty Cycle = %d\r\n", dutyCycle);
             printf("--------------------------\r\n");
             printf("?: help menu\r\n");
-            printf("d: Enter a duty cycle.\r\n");
+            printf("H: Enter a frequency.\r\n");
             printf("f: Flush terminal\r\n");
             printf("0: read enhanced PWM registers\r\n");
             printf("1: read ttc0 index 0 registers\r\n");
@@ -120,22 +120,14 @@ int main()
              * Tell the counter to count up once
              *-------------------------------------------------
              */
-        case 'd':
-            dutyCycle = 0;
-            printf("Enter a decimal value between 0 and 256:\r\n");
-            do {
-                c=XUartPs_RecvByte(USART_BASEADDR);
-                if ( (c >= '0') && (c <= '9') ) {
-                    dutyCycle = dutyCycle * 10 + (c-'0');
-                    putchar(c);
-                }
+        case 'H':
+            freq = 0;
+            printf("Enter a frequency in Hz:\r\n");
+            
+            freq = readDecimal(FALSE);
+            ENHANCEDPWM_mWriteReg(ENHANCED_PWM_BASEADDR , DUTY_CYCLE_OFFSET, freq);          // put value into slv_reg1
 
-            } while (c != '\r');
-
-            printf("\r\n");
-            ENHANCEDPWM_mWriteReg(ENHANCED_PWM_BASEADDR , DUTY_CYCLE_OFFSET, dutyCycle);          // put value into slv_reg1
-
-            printf("loaded: %d\r\n",dutyCycle);
+            printf("loaded: %d\r\n",freq);
             break;
 
             /*-------------------------------------------------
@@ -419,3 +411,25 @@ static void Ttc0IsrHander(void *CallBackRef, u32 StatusEvent)
             ENHANCEDPWM_mWriteReg(ENHANCED_PWM_BASEADDR , DUTY_CYCLE_OFFSET, sincLut[sinLutIndex]);
     }
 }
+
+/* read decimal helper function */
+static s32 readDecimal (u8 allowNegative) {
+    u8 c;
+    s32 value;
+    u8 negative = FALSE;
+
+    do {
+        c = XUartPs_RecvByte(USART_BASEADDR);
+        
+        if ((c >= '0') && (c <= '9') ) {
+            value = value* 10 + (c - '0');
+            putchar(c);
+        }
+        else if ((c == '-')&& (allowNegative)) {
+            negative = TRUE;
+        }
+        fflush(stdout);
+    } while (c != '\r' && c != '\n');
+    printf("\r\n");
+    return negative ? -value : value;
+
