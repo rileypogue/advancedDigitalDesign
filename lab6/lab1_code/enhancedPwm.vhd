@@ -1,9 +1,15 @@
 ----------------------------------------------------------------------------------
+<<<<<<< HEAD
+=======
+-- Name: Riley Pogue  
+-- Date: 7 September 2026
+>>>>>>> 3b3db85 (put code in spots)
 ----------------------------------------------------------------------------------
 library IEEE;
 use IEEE.STD_LOGIC_1164.ALL;
 use work.basicBuildingBlocks_package.all;
 
+<<<<<<< HEAD
 
 -- Defining the enhanced PWM Module!!
 entity enhancedPwm is
@@ -98,5 +104,67 @@ begin
     -- Rollover Assignment
     rollOver <= '1' when enb = '1' and E255 = '1' else '0';
 
+=======
+entity enhancedPwm is
+    PORT ( clk : in  STD_LOGIC;
+           resetn : in STD_LOGIC;
+           enb : in STD_LOGIC;
+           dutyCycle : in STD_LOGIC_VECTOR(8 downto 0);
+           pwmSignal : out STD_LOGIC;
+           pwmCount : out STD_LOGIC_VECTOR(7 downto 0);
+           rollover : out STD_LOGIC -- last one doesn't have semicolon
+
+	);		   
+end enhancedPwm;
+
+architecture structure of enhancedPwm is
+    signal pwmCount_int : STD_LOGIC_VECTOR(7 downto 0);
+    signal pwmCount9_int : STD_LOGIC_VECTOR(8 downto 0);
+    signal dutyCycle_int : STD_LOGIC_VECTOR(8 downto 0);
+    signal E255 : STD_LOGIC;
+    signal dutyGreaterCnt : STD_LOGIC;
+    signal control : STD_LOGIC_VECTOR(1 downto 0);
+    signal d : STD_LOGIC_VECTOR(7 downto 0);
+    signal pwmSig_vector : STD_LOGIC_VECTOR(0 downto 0);
+
+begin
+
+    control <= enb & E255;
+
+    counter : genericCounter
+        generic map (N => 8) -- override to be 8 bit counter
+        port map (clk => clk, resetn => resetn, c => control,
+                 d => x"00", q => pwmCount_int);
+     
+    pwmCount9_int <= '0' & pwmCount_int;
+    comparator9 : genericCompare
+        generic map (N => 9)
+        port map (x => dutyCycle_int, y => pwmCount9_int, 
+                  g => dutyGreaterCnt, l => open, e => open);
+
+    comparator8 : genericCompare
+        generic map (N => 8)
+        port map (x => x"FF", y => pwmCount_int, e => E255,
+                  l => open, g => open);
+
+    anti_glitch_reg : genericRegister
+        generic map (N => 9)
+        port map (d => dutyCycle, load => E255, clk => clk, resetn => resetn,
+                  q => dutyCycle_int);
+
+    rollover <= E255;
+    pwmCount <= pwmCount_int;
+    --pwmSignal <= '1' when dutyGreaterCnt = '1' else '0';
+    -- add register to pwmSignal 
+    pwm_sig : genericRegister
+        generic map (N => 1)
+        port map (clk => clk, resetn => resetn, 
+                  load => '1', -- we always want to load new value if its rising clock edge
+                  d(0)=>dutyGreaterCnt, -- had bug without using d(0), need that because register is expecting a vector and dutyGreaterCnt is just std logic
+                  q=>pwmSig_vector); -- need signal vector thats 1 long because register is expecting q to be vector type not std_logic type
+
+    pwmSignal <= pwmSig_vector(0);
+    
+>>>>>>> 3b3db85 (put code in spots)
     
 end structure;

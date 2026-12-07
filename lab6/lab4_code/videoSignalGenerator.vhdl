@@ -166,4 +166,8 @@ begin
         end if;
     end process;
 
+<<<<<<< HEAD
 end behavior;
+=======
+end behavior;
+>>>>>>> 3b3db85 (put code in spots)
