@@ -27,6 +27,8 @@
 #define USART_BASEADDR          XPAR_UART1_BASEADDR  
 #define DUTY_CYCLE_OFFSET       0
 #define PWM_COUNT_OFFSET        4
+#define INPUT_TRIGGER_VOLTAGE   0 // I think what we need to get the input trigger voltage to the code
+
 
 // Magic numbers 
 #define TTC0_0_DEVICE_ID        0U
@@ -63,6 +65,9 @@ TmrCntrSetup SettingsTable[NUM_TTC0_INDEX] = {
 
 u16 phaseIncrement = 0;
 u16 dutyCycle = 0;
+float triggerVoltage = 0.0f; // Lily's magical bullshit numbers for input trigger voltage
+float divisor = 10.0f;
+bool isDecimal = FALSE;
 u8 generateWave = FALSE;
 u8 sinLut[SIN_LUT_LENGTH + 1] = {128, 140, 152, 165, 176, 188, 198, 208, 218, 226, 234, 240, 245, 250, 253, 254, 255, 254, 253, 250, 245, 240, 234, 226, 218, 208, 198, 188, 176, 165, 152, 140, 128, 115, 103, 90, 79, 67, 57, 47, 37, 29, 21, 15, 10, 5, 2, 1, 0, 1, 2, 5, 10, 15, 21, 29, 37, 47, 57, 67, 79, 90, 103, 115, 128};
 int8 sincLUT[SIN_LUT_LENGTH + 1] = {34,39,46,53,60,66,70,72,71,68,62,54,44,33,22,13,5,0,0,4,13,27,46,69,95,123,151,179,204,225,241,251,254,251,241,225,204,179,151,123,95,69,46,27,13,4,0,0,5,13,22,33,44,54,62,68,71,72,70,66,60,53,46,39,34};
@@ -113,6 +118,7 @@ int main()
             printf("s: Sin Wave\r\n");
             printf("c: Sinc Wave\r\n");
             printf("S: Serial Information\r\n");
+            printf("T: set trigger voltage (must be between +/- 5V)\r\n");
             break;
 
 
@@ -212,6 +218,47 @@ int main()
             printf("%u ",XUartPs_ReadReg(USART_BASEADDR, XUARTPS_TXWM_OFFSET));
             printf("%u ",XUartPs_ReadReg(USART_BASEADDR, XUARTPS_RXBS_OFFSET));
             printf("\r\n");
+            break;
+
+
+            /*-------------------------------------------------
+             * Set a Trigger Voltage
+             *-------------------------------------------------
+             */
+        case 'T':
+
+            triggerVoltage = 0;
+            printf("Note: This terminal interface will NOT accept negative trigger voltages.\r\n");
+            printf("Enter a decimal value between 0 and 5:\r\n");
+
+            do {
+                c=XUartPs_RecvByte(USART_BASEADDR);
+                    if ((c >= '0') && (c <= '9')) {
+                         if (!isDecimal) { // whole number
+                            triggerVoltage = triggerVoltage * 10.0f + (c - '0');
+                        } else { // decimal part
+                            triggerVoltage = triggerVoltage + (c - '0') / divisor;
+                        }
+                        putchar(c);
+                    } 
+                    else if (c == '.' && !isDecimal) {
+                        // Detect the first decimal point
+                        isDecimal = 1;
+                        putchar(c);
+                    } 
+                    else if ( c == '-'){
+                        printf("No negative voltages accepted here! Please try again.")
+                        triggerVoltage = 0;
+                    }
+            } while (c != '\r');
+            
+
+            printf("\r\n");
+            ENHANCEDPWM_mWriteReg(ENHANCED_PWM_BASEADDR , INPUT_TRIGGER_VOLTAGE, triggerVoltage);          // put value into slv_reg2
+
+            printf("loaded: %d\r\n",dutyCycle);
+
+
             break;
             /*-------------------------------------------------
              * Unknown character was
