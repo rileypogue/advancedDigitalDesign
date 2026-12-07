@@ -1,15 +1,11 @@
 ----------------------------------------------------------------------------------
-<<<<<<< HEAD
-=======
 -- Name: Riley Pogue  
 -- Date: 7 September 2026
->>>>>>> 3b3db85 (put code in spots)
 ----------------------------------------------------------------------------------
 library IEEE;
 use IEEE.STD_LOGIC_1164.ALL;
 use work.basicBuildingBlocks_package.all;
 
-<<<<<<< HEAD
 
 -- Defining the enhanced PWM Module!!
 entity enhancedPwm is
