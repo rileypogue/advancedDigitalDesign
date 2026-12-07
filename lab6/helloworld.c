@@ -34,6 +34,7 @@
 #define INTC_DEVICE_ID          0U
 
 
+
 typedef struct {
     u32 OutputHz;           /* Output frequency */
     XInterval Interval;     /* Interval value */
@@ -43,7 +44,6 @@ typedef struct {
 
 
 #define NUM_TTC0_INDEX  1
-
 
 /* Set up routines for timer counters */
 int SetupIntervalTimerWithInterrupt(void);
@@ -59,6 +59,7 @@ TmrCntrSetup SettingsTable[NUM_TTC0_INDEX] = {
 };
 
 #define SIN_LUT_LENGTH 64
+#define SINC_OR_SINE 0  
 
 u16 phaseIncrement = 0;
 u16 dutyCycle = 0;
@@ -110,6 +111,7 @@ int main()
             printf("0: read enhanced PWM registers\r\n");
             printf("1: read ttc0 index 0 registers\r\n");
             printf("s: Sin Wave\r\n");
+            printf("c: Sinc Wave\r\n");
             printf("S: Serial Information\r\n");
             break;
 
@@ -136,13 +138,13 @@ int main()
             printf("loaded: %d\r\n",dutyCycle);
             break;
 
-
             /*-------------------------------------------------
              * Toggle wave generation
              *-------------------------------------------------
              */
         case 's':
 
+            SINC_OR_SINE = 1;
             if (generateWave == TRUE) {
                 generateWave = FALSE;
                 printf("Wave off\r\n");
@@ -154,6 +156,17 @@ int main()
 
             break;
 
+            /* generate sinc */
+        case 'c':
+            SINC_OR_SINE = 0;
+            if (generateWave == TRUE)  {
+                    generateWave = FALSE;
+                    printf("WAVE OFF\r\n")
+            } else {
+                    phaseIncrement += 10;
+                    generateWave = TRUE;
+                    printf("Wave on")
+                }
             /*-------------------------------------------------
              * Read the AXI register associated with the enhancedPwm component
              *-------------------------------------------------
@@ -400,6 +413,9 @@ static void Ttc0IsrHander(void *CallBackRef, u32 StatusEvent)
     if (generateWave == TRUE) {
         phaseAccumulator += phaseIncrement;
         sinLutIndex = (phaseAccumulator >> 10);
-        ENHANCEDPWM_mWriteReg(ENHANCED_PWM_BASEADDR , DUTY_CYCLE_OFFSET, sinLut[sinLutIndex]);
+        if (SINC_OR_SINE == 1): // if 1 do the sin LUT
+            ENHANCEDPWM_mWriteReg(ENHANCED_PWM_BASEADDR , DUTY_CYCLE_OFFSET, sinLut[sinLutIndex]);
+        else:  // if 0 do sinc
+            ENHANCEDPWM_mWriteReg(ENHANCED_PWM_BASEADDR , DUTY_CYCLE_OFFSET, sincLut[sinLutIndex]);
     }
 }
